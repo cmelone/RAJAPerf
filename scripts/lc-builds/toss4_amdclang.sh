@@ -18,9 +18,12 @@ if [[ $# -lt 2 ]]; then
   echo "   1) compiler version number"
   echo "   2) HIP compute architecture"
   echo "   3) optional CMake version to load."
+  echo "   --mneme <path> enables Mneme using an install prefix or CMake package directory."
   echo
   echo "For example: "
   echo "    toss4_amdclang.sh 4.1.0 gfx906 [3.27.4]"
+  echo "    toss4_amdclang.sh 6.4.3 gfx942 --mneme /path/to/mneme/install"
+  echo "Mneme must be built with the same LLVM/Clang installation as RAJAPerf."
   echo "If no CMake version is provided, version ${DEFAULT_CMAKE_VER} will be used."
   exit 1
 fi
@@ -38,6 +41,30 @@ else
   shift 2
 fi
 
+MNEME_PATH=""
+CMAKE_ARGS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --mneme)
+      if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
+        echo "Error: --mneme requires an install prefix or CMake package directory." >&2
+        exit 1
+      fi
+      MNEME_PATH=$(cd -- "$2" && pwd -P) || exit 1
+      shift 2
+      ;;
+    *)
+      CMAKE_ARGS+=("$1")
+      shift
+      ;;
+  esac
+done
+
+MNEME_CMAKE_ARGS=()
+if [[ -n "${MNEME_PATH}" ]]; then
+  MNEME_CMAKE_ARGS+=("-DRAJA_PERFSUITE_USE_MNEME=ON" "-Dmneme_ROOT=${MNEME_PATH}")
+fi
+
 HOSTCONFIG="hip_3_X"
 
 if [[ ${COMP_VER} == 4.* ]]
@@ -52,13 +79,20 @@ else
 fi
 
 BUILD_SUFFIX=lc_toss4-amdclang-${COMP_VER}-${COMP_ARCH}
+if [[ -n "${MNEME_PATH}" ]]; then
+  BUILD_SUFFIX=${BUILD_SUFFIX}-mneme
+fi
 RAJA_HOSTCONFIG=../tpl/RAJA/host-configs/lc-builds/toss4/${HOSTCONFIG}.cmake
 
 echo
 echo "Creating build directory ${BUILD_SUFFIX} and generating configuration in it"
 echo "Using CMake version: ${CMAKE_VER}"
 echo "Configuration extra arguments:"
-echo "   $@"
+echo "   ${MNEME_CMAKE_ARGS[*]} ${CMAKE_ARGS[*]}"
+if [[ -n "${MNEME_PATH}" ]]; then
+  echo "Using Mneme from: ${MNEME_PATH}"
+  echo "Mneme must be built with the same LLVM/Clang installation as RAJAPerf."
+fi
 echo
 echo "To get cmake to work you may have to configure with"
 echo "   -DHIP_PLATFORM=amd"
@@ -68,10 +102,10 @@ echo "   -DCMAKE_CXX_FLAGS=\"-munsafe-fp-atomics\""
 echo
 
 rm -rf build_${BUILD_SUFFIX} >/dev/null
-mkdir build_${BUILD_SUFFIX} && cd build_${BUILD_SUFFIX}
+mkdir build_${BUILD_SUFFIX} && cd build_${BUILD_SUFFIX} || exit 1
 
 
-module load cmake/${CMAKE_VER}
+module load cmake/${CMAKE_VER} || exit 1
 
 # unload rocm to avoid configuration problems where the loaded rocm and COMP_VER
 # are inconsistent causing the rocprim from the module to be used unexpectedly
@@ -101,8 +135,9 @@ cmake \
   -DENABLE_OPENMP=ON \
   -DENABLE_CUDA=OFF \
   -DCMAKE_INSTALL_PREFIX=../install_${BUILD_SUFFIX} \
-  "$@" \
-  ..
+  "${MNEME_CMAKE_ARGS[@]}" \
+  "${CMAKE_ARGS[@]}" \
+  .. || exit 1
 
 echo
 echo "***********************************************************************"

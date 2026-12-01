@@ -305,6 +305,10 @@ blt_add_executable(
   DEPENDS_ON ${RAJA_PERFSUITE_EXECUTABLE_DEPENDS}
   )
 if (RAJA_PERFSUITE_USE_MNEME)
+  # instrument the libraries that contain the kernels as well as the driver
+  foreach (kernel_library IN LISTS RAJA_PERFSUITE_LIBS)
+    add_mneme(${kernel_library})
+  endforeach ()
   add_mneme(raja-perf.exe)
 endif ()
 install( TARGETS raja-perf.exe

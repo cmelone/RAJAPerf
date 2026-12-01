@@ -248,7 +248,7 @@ endif ()
 
 # Mneme - GPU kernel record/replay https://github.com/llnl/Mneme
 # Should be built with the same LLVM/Clang install
-set(RAJA_PERFSUITE_USE_MNEME off CACHE BOOL)
+set(RAJA_PERFSUITE_USE_MNEME off CACHE BOOL "Enable Mneme GPU kernel record/replay")
 if (RAJA_PERFSUITE_USE_MNEME)
   find_package(mneme REQUIRED CONFIG)
   message(STATUS "Using Mneme: ${mneme_DIR}")
