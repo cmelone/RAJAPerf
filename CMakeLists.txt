@@ -246,6 +246,15 @@ else ()
 endif ()
 
 
+# Mneme - GPU kernel record/replay https://github.com/llnl/Mneme
+# Should be built with the same LLVM/Clang install
+set(RAJA_PERFSUITE_USE_MNEME off CACHE BOOL)
+if (RAJA_PERFSUITE_USE_MNEME)
+  find_package(mneme REQUIRED CONFIG)
+  message(STATUS "Using Mneme: ${mneme_DIR}")
+endif ()
+
+
 set(RAJAPERF_BUILD_SYSTYPE $ENV{SYS_TYPE})
 set(RAJAPERF_BUILD_HOST $ENV{HOSTNAME})
 

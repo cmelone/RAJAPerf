@@ -304,6 +304,9 @@ blt_add_executable(
   INCLUDES ${PROJECT_BINARY_DIR}/include
   DEPENDS_ON ${RAJA_PERFSUITE_EXECUTABLE_DEPENDS}
   )
+if (RAJA_PERFSUITE_USE_MNEME)
+  add_mneme(raja-perf.exe)
+endif ()
 install( TARGETS raja-perf.exe
          RUNTIME DESTINATION bin
        )
